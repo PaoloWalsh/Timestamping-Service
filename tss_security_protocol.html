@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TSS Security Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Mermaid library for diagram generation -->
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ 
+            startOnLoad: true, 
+            theme: 'neutral',
+            sequence: { showSequenceNumbers: true }
+        });
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen p-8">
+
+    <div class="max-w-5xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+        
+        <header class="bg-blue-900 text-white p-6">
+            <h1 class="text-2xl font-bold">Sequence Diagram: Timestamping Service (TSS)</h1>
+            <p class="text-blue-200 mt-2">Custom protocol flow for ECDHE Handshake, Authentication, and No-Replay Protection.</p>
+        </header>
+
+        <div class="p-8">
+            <!-- Mermaid diagram rendered here -->
+            <div class="mermaid flex justify-center text-sm">
+                sequenceDiagram
+                    participant C as Client (User)
+                    participant S as Server (TSS)
+
+                    %% Phase 1
+                    rect rgb(240, 245, 250)
+                    Note right of C: PHASE 1: Initialization (Plaintext)
+                    C->>S: Message 1 (N_c, Pub_{E,c})
+                    end
+
+                    %% Phase 2
+                    rect rgb(250, 240, 245)
+                    Note left of S: PHASE 2: Server Authentication (Plaintext)
+                    Note over S: Generate N_s, Pub_{E,s} (Ephemeral Parameters)
+                    Note over S: Sign T = (PubKc || N_s || Pub_{E,c} || N_c)
+                    S->>C: Message 2 (N_s, Pub_{E,s}, Server_Signature)
+                    end
+
+                    %% Phase 3
+                    rect rgb(255, 250, 230)
+                    Note over C,S: PHASE 3: Key Derivation (Local Operations)
+                    Note over C: Verify Signature using Server's PubKc
+                    Note over C,S: Compute Shared Secret (ECDH Algorithm)
+                    Note over C,S: HKDF(Secret) -> Client_Write_Key & Server_Write_Key
+                    Note over C,S: Initialize Sequence Number: Seq_C=1, Seq_S=1
+                    end
+
+                    %% Phase 4
+                    rect rgb(220, 255, 220)
+                    Note over C,S: PHASE 4: Encrypted Channel - User Authentication
+                    C->>S: Message 3: AES-GCM(Username, Password | AAD: Seq_C=1) + Tag
+                    Note over S: GCM Verify Tag. Check that (Seq_C > 0)
+                    Note over S: Auth OK. Update last received Seq_C = 1
+                    S->>C: Message 4: AES-GCM(Status: OK | AAD: Seq_S=1) + Tag
+                    end
+
+                    %% Phase 5
+                    rect rgb(220, 255, 220)
+                    Note over C,S: PHASE 5: Application Operations (No-Replay Protection)
+                    C->>S: Message 5: AES-GCM(Timestamp Request | AAD: Seq_C=2) + Tag
+                    Note over S: GCM Verify Tag. Check that (Seq_C > 1) -> NO REPLAY!
+                    S->>C: Message 6: AES-GCM(Timestamp Response | AAD: Seq_S=2) + Tag
+                    end
+            </div>
+
+            <div class="mt-12 space-y-6">
+                <h3 class="text-xl font-semibold text-slate-800 border-b pb-2">Architectural Choices Analysis</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                        <h4 class="font-bold text-blue-900 mb-2">1. Perfect Forward Secrecy (PFS)</h4>
+                        <p class="text-sm text-slate-700">Phases 1 and 2 use ephemeral ECDH parameters (`Pub_{E,c}` and `Pub_{E,s}`). The long-term key `PubKc` is used *only* to sign and authenticate the server, never to encrypt the channel. If the private key `PrivKc` were stolen in the future, past messages could not be decrypted.</p>
+                    </div>
+
+                    <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+                        <h4 class="font-bold text-purple-900 mb-2">2. Robust Authentication (Transcript)</h4>
+                        <p class="text-sm text-slate-700">The Server signs the entire handshake transcript (`PubKc || N_s || Pub_{E,c} || N_c`). This mathematically proves to the Client that the Server is responding exactly to the newly generated parameters, preventing Man-in-the-Middle attacks during the Handshake phase.</p>
+                    </div>
+
+                    <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                        <h4 class="font-bold text-green-900 mb-2">3. Integrity and Non-Malleability</h4>
+                        <p class="text-sm text-slate-700">Phases 4 and 5 use **AES-GCM**. Being an authenticated cipher (AEAD), it produces an Authentication Tag alongside the ciphertext. Altering even a single bit of the message in transit will invalidate the Tag, causing the packet to be instantly dropped.</p>
+                    </div>
+
+                    <div class="bg-red-50 p-4 rounded-lg border border-red-100">
+                        <h4 class="font-bold text-red-900 mb-2">4. No-Replay Defense</h4>
+                        <p class="text-sm text-slate-700">A **Sequence Number** is used as Additional Authenticated Data (AAD) in GCM. If an attacker copies Message 5 and retransmits it, the Server will drop it because it strictly expects a sequence number `> 2`, neutralizing the replay attack at its root.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+</html>
