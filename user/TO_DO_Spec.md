@@ -33,3 +33,10 @@
 - [ ] Inviare la richiesta e attendere la risposta cifrata.
 - [ ] Decifrare la risposta (verificando il Sequence Number del server `Seq_S`).
 - [ ] Mostrare all'utente i valori estratti: Timestamp consumati ($nc$) e Timestamp disponibili ($nr$).
+
+### 6. Chiusura Connessione (Operazione 3 - Esci)
+- [ ] L'utente seleziona "Esci" dal menu interattivo della CLI.
+- [ ] Inviare un pacchetto cifrato `CMD_DISCONNECT` al server (best practice).
+- [ ] **[PFS Cleanup]** Sovrascrivere con zeri il buffer di memoria che contiene la `Client_Write_Key`, la `Server_Write_Key` e la password in chiaro usando `OPENSSL_cleanse()`.
+- [ ] Chiudere la socket TCP chiamando `close(sockfd)`.
+- [ ] Terminare il processo del client in modo pulito con `return 0;`.
