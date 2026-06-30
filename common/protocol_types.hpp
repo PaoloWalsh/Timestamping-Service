@@ -27,6 +27,7 @@ enum CommandType : uint8_t {
     CMD_ERROR      = 0xFF
 };
 
+
 // ==========================================
 // 3. HEADER DEL CANALE SICURO
 // ==========================================

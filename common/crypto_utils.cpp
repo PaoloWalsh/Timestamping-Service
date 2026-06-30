@@ -483,3 +483,23 @@ std::vector<uint8_t> calculate_file_sha256(const std::string& filepath) {
     fclose(file);
     return hash;
 }
+
+
+std::vector<uint8_t> calculate_sha256(const std::vector<uint8_t>& data) {
+    EVP_MD_CTX* ctx = EVP_MD_CTX_new();
+    if (!ctx) throw std::runtime_error("Errore allocazione contesto EVP_MD_CTX");
+
+    std::vector<uint8_t> hash(EVP_MD_size(EVP_sha256()));
+    unsigned int hash_len = 0;
+
+    if (EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr) != 1 ||
+        EVP_DigestUpdate(ctx, data.data(), data.size()) != 1 ||
+        EVP_DigestFinal_ex(ctx, hash.data(), &hash_len) != 1) {
+        EVP_MD_CTX_free(ctx);
+        throw std::runtime_error("Errore durante il calcolo dell'hash SHA-256");
+    }
+
+    EVP_MD_CTX_free(ctx);
+    hash.resize(hash_len);
+    return hash;
+}

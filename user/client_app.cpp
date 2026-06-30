@@ -140,6 +140,7 @@ void handle_timestamp(int sockfd, Session& session) {
     }
 }
 
+
 void handle_balance(int sockfd, Session& session) {
     if (!send_secure_message(sockfd, session, CMD_BALANCE, {})) {
         std::cerr << "[Client] Errore di rete durante la richiesta del saldo." << std::endl;
@@ -153,12 +154,25 @@ void handle_balance(int sockfd, Session& session) {
         return;
     }
 
-    if (rx_cmd == CMD_OK && rx_payload.size() >= sizeof(uint32_t)) {
-        uint32_t net_balance;
-        std::memcpy(&net_balance, rx_payload.data(), sizeof(uint32_t));
-        std::cout << "\n💰 Il tuo saldo attuale è: " << ntohl(net_balance) << " timestamp disponibili.\n" << std::endl;
+    // Il payload ora deve contenere DUE interi a 32 bit (8 byte totali)
+    if (rx_cmd == CMD_OK && rx_payload.size() >= 2 * sizeof(uint32_t)) {
+        uint32_t net_nc, net_nr;
+        
+        // Estrazione dei primi 4 byte (nc = consumati)
+        std::memcpy(&net_nc, rx_payload.data(), sizeof(uint32_t));
+        // Estrazione dei successivi 4 byte (nr = rimanenti)
+        std::memcpy(&net_nr, rx_payload.data() + sizeof(uint32_t), sizeof(uint32_t));
+
+        // Conversione da Network Order (Big Endian) a Host Order (Little Endian)
+        uint32_t nc = ntohl(net_nc);
+        uint32_t nr = ntohl(net_nr);
+
+        std::cout << "\n📊 STATISTICHE ACCOUNT:" << std::endl;
+        std::cout << " 🔹 Timestamp consumati (nc)  : " << nc << std::endl;
+        std::cout << " 💰 Timestamp disponibili (nr): " << nr << "\n" << std::endl;
+        
     } else {
-        std::cout << "\n❌ Errore lato server durante la lettura del saldo.\n" << std::endl;
+        std::cout << "\n❌ Errore lato server durante la lettura del saldo o risposta malformata.\n" << std::endl;
     }
 }
 

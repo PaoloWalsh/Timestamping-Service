@@ -28,7 +28,13 @@ struct Session {
 
 // Mappa in memoria: Username -> Hash della Password
 // Passata per riferimento al server_handshake per validare M3 in modo sicuro.
-using UserDatabase = std::unordered_map<std::string, std::string>;
+struct UserRecord {
+    std::string pwd_hash;
+    uint32_t nc; // Timestamp consumati
+    uint32_t nr; // Timestamp rimanenti
+};
+using UserDatabase = std::unordered_map<std::string, UserRecord>;
+
 
 // ==========================================
 // 3. INTERFACCIA PUBBLICA DI RETE

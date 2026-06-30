@@ -339,8 +339,7 @@ bool perform_server_handshake(int client_sockfd,
 
     // Controllo sul Database utenti in memoria
     auto it = db.find(username);
-    bool auth_success = (it != db.end() && it->second == hashed_pass_str);
-
+    bool auth_success = (it != db.end() && it->second.pwd_hash == hashed_pass_str);
     // ==========================================
     // FASE 4b: Invio Esito Autenticazione (M4)
     // ==========================================
