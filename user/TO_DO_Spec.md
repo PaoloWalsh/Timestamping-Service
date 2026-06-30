@@ -23,7 +23,7 @@
 - [ ] Preparare il pacchetto applicativo: inserire un byte di comando (es. `CMD_TIMESTAMP`) e l'hash calcolato.
 - [ ] Cifrare il pacchetto con AES-GCM usando la `Client_Write_Key` e **incrementando il Sequence Number**.
 - [ ] Inviare il pacchetto e attendere la ricezione di `<hash, time, signature>` cifrati.
-- [ ] Decifrare la risposta (verificando il Sequence Number del server `Seq_S`).
+- [ ] Decifrare la risposta. Se il comando è CMD_ERROR, stampare "Saldo insufficiente o errore server" e tornare al menu. Se è CMD_OK, procedere con l'estrazione di <hash, time, signature>.
 - [ ] **Verifica Firma:** Usare `server_pubKts.pem` per verificare che la firma ricevuta corrisponda a `(hash || time)`.
 - [ ] Salvare il token validato su disco (es. `{nome_file}_timestamp.bin`).
 

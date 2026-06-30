@@ -1,0 +1,5 @@
+**Riassunto: Gestione Sessioni e PFS (TSS vs TLS 1.3)**
+
+* **TLS 1.3:** Permette di mantenere vive le sessioni lunghe (Key Update) e di riaprirle velocemente (Session Tickets/PSK), miscelando il vecchio segreto con nuova entropia (nuovo scambio ECDH) per garantire la Perfect Forward Secrecy.
+* **Protocollo TSS (Nostro):** Adotta un approccio purista e senza stato. **1 Connessione TCP = 1 Handshake Completo**. Nessun riutilizzo di sessione o ticket.
+* **Motivazione Architetturale:** Si rinuncia a una minima ottimizzazione delle performance per massimizzare la sicurezza. Distruggendo *immediatamente* ogni segreto condiviso e chiave effimera ad ogni connessione, si eliminano le complessità di gestione dello stato (e i relativi bug) garantendo una Perfect Forward Secrecy (PFS) assoluta e inattaccabile.

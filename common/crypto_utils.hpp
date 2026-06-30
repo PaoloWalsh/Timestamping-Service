@@ -63,6 +63,6 @@ bool aes_gcm_decrypt(const std::vector<uint8_t>& ciphertext,
 // ==========================================
 
 // Calcola l'hash SHA-256 di un file (per il client) o di un buffer in memoria.
-std::vector<uint8_t> calculate_sha256(const std::vector<uint8_t>& data);
+std::vector<uint8_t> calculate_file_sha256(const std::string& filepath);
 
 #endif // CRYPTO_UTILS_HPP

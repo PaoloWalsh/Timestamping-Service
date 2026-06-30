@@ -1,16 +1,19 @@
 FoC-Timestamping-Project/
 ├── user/                 # Logica specifica dell'USER
-│   ├── main_client.c       # Entry point del client
-│   └── client_app.c        # Logica applicativa (hash, menu utente)
+│   ├── main_client.cpp       # Entry point del client
+│   └── client_app.cpp        # Logica applicativa (hash, menu utente)
 ├── TSS/                 # Logica specifica del TSS
-│   ├── main_server.c       # Entry point del server (TSA)
-│   ├── server_app.c        # Gestione timestamp, saldo e verifica validità
+│   ├── main_server.cpp       # Entry point del server (TSA)
+│   ├── server_app.cpp        # Gestione timestamp, saldo e verifica validità
 │   └── users_db.txt        # File di stato pre-configurato con (user, pass, volumi)
 ├── common/                 # IL CUORE CONDIVISO (Secure Channel)
-│   ├── secure_channel.c    # Implementazione handshake, invio/ricezione pacchetti
-│   ├── secure_channel.h    # Header con le struct dei messaggi di rete
-│   ├── crypto_utils.c      # Wrapper per le chiamate libcrypto di OpenSSL (AES, ECDH)
-│   └── crypto_utils.h
+│   ├── secure_channel.cpp    # Implementazione handshake, invio/ricezione pacchetti
+│   ├── secure_channel.hpp    # Header con le struct dei messaggi di rete
+│   ├── crypto_utils.cpp      # Wrapper per le chiamate libcrypto di OpenSSL (AES, ECDH)
+│   ├── crypto_utils.hpp
+|   ├── network_utils.cpp
+│   └── network_utils.hpp
+|
 ├── docs/                   # Deliverables [cite: 20]
 │   ├── report.pdf          # Report specifiche e design 
 │   └── sequence_diagrams/  # Diagrammi di sequenza scambi protocollo 
