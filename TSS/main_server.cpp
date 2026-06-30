@@ -18,9 +18,28 @@ bool process_client_message(int client_sock, Session& session, UserDatabase& db)
 // ==========================================
 // 1. GESTIONE DATABASE
 // ==========================================
+#include <fstream>
+
 UserDatabase load_database() {
     UserDatabase db;
-    db["matteo"] = {"03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4", 0, 10}; 
+    std::ifstream in_file("users_db.txt");
+    
+    if (!in_file) {
+        std::cerr << "[Server] File users_db.txt non trovato. Verrà creato al primo salvataggio." << std::endl;
+        // Inseriamo un utente di default se il file non esiste
+        // "matteo" con password "1234" (l'hash SHA-256 di "1234" è la stringa sotto)
+        db["matteo"] = {"03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4", 0, 10};
+        return db;
+    }
+
+    std::string user, hash;
+    uint32_t nc, nr;
+    // Legge riga per riga dal file di testo
+    while (in_file >> user >> hash >> nc >> nr) {
+        db[user] = {hash, nc, nr};
+    }
+    
+    std::cout << "[Server] Database caricato. Utenti registrati: " << db.size() << std::endl;
     return db;
 }
 
