@@ -1,0 +1,3 @@
+Utente: matteo | Password: 1234 | Saldo: 0 consumati, 10 disponibili.
+Utente: admin | Password: 0000 | Saldo: 5 consumati, 5 disponibili.
+Utente: guest | Password: password | Saldo: 2 consumati, 0 disponibili (perfetto per testare il blocco CMD_ERROR nel timestamp).

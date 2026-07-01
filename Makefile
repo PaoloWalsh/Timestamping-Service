@@ -12,8 +12,8 @@ CLIENT_DIR = user
 SERVER_DIR = TSS
 COMMON_DIR = common
 
-# File sorgenti
-COMMON_SRCS = $(COMMON_DIR)/secure_channel.cpp $(COMMON_DIR)/crypto_utils.cpp
+# File sorgenti (AGGIUNTO network_utils.cpp)
+COMMON_SRCS = $(COMMON_DIR)/secure_channel.cpp $(COMMON_DIR)/crypto_utils.cpp $(COMMON_DIR)/network_utils.cpp
 CLIENT_SRCS = $(CLIENT_DIR)/main_client.cpp $(CLIENT_DIR)/client_app.cpp
 SERVER_SRCS = $(SERVER_DIR)/main_server.cpp $(SERVER_DIR)/server_app.cpp
 
@@ -23,8 +23,8 @@ CLIENT_OBJS = $(CLIENT_SRCS:.cpp=.o)
 SERVER_OBJS = $(SERVER_SRCS:.cpp=.o)
 
 # Eseguibili finali
-CLIENT_EXEC = client_app
-SERVER_EXEC = server_app
+CLIENT_EXEC = user/client
+SERVER_EXEC = TSS/server
 
 # ==========================================
 # Regole di compilazione
@@ -49,5 +49,5 @@ $(SERVER_EXEC): $(SERVER_OBJS) $(COMMON_OBJS)
 clean:
 	rm -f $(COMMON_OBJS) $(CLIENT_OBJS) $(SERVER_OBJS) $(CLIENT_EXEC) $(SERVER_EXEC)
 
-# Phony targets (evita conflitti se esistono file chiamati "all" o "clean")
+# Phony targets
 .PHONY: all clean
