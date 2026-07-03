@@ -44,7 +44,7 @@ bool perform_client_handshake(int sockfd,
     m1.insert(m1.end(), Nc.begin(), Nc.end());
     m1.insert(m1.end(), pub_Ec_bytes.begin(), pub_Ec_bytes.end());
 
-    if (!send_packet(sockfd, m1)) {
+    if (!send_packet(sockfd, m1, false)) {
         EVP_PKEY_free(my_ephemeral);
         return false;
     }
@@ -55,7 +55,7 @@ bool perform_client_handshake(int sockfd,
     
     // 1. Ricevi M2
     std::vector<uint8_t> m2;
-    if (!receive_packet(sockfd, m2)) {
+    if (!receive_packet(sockfd, m2, false)) {
         EVP_PKEY_free(my_ephemeral);
         return false;
     }
@@ -203,7 +203,7 @@ bool perform_server_handshake(int client_sockfd,
     
     // 1. Ricevi M1 dal client
     std::vector<uint8_t> m1;
-    if (!receive_packet(client_sockfd, m1)) {
+    if (!receive_packet(client_sockfd, m1, false)) {
         return false;
     }
 
@@ -255,7 +255,7 @@ bool perform_server_handshake(int client_sockfd,
     m2.insert(m2.end(), pub_Es_bytes.begin(), pub_Es_bytes.end());
     m2.insert(m2.end(), signature.begin(), signature.end());
 
-    if (!send_packet(client_sockfd, m2)) {
+    if (!send_packet(client_sockfd, m2, false)) {
         EVP_PKEY_free(my_ephemeral);
         OPENSSL_cleanse(shared_secret.data(), shared_secret.size());
         return false;

@@ -51,3 +51,7 @@ clean:
 
 # Phony targets
 .PHONY: all clean
+
+# Target speciale per l'analisi del traffico
+debug: CXXFLAGS += -DDEBUG
+debug: clean all
