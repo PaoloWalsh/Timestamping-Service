@@ -11,6 +11,7 @@
 
 #include "secure_channel.hpp"
 #include "protocol_types.hpp"
+#include "crypto_utils.hpp"
 
 // Prototipo dell'orchestratore applicativo (definito in server_app.cpp)
 bool process_client_message(int client_sock, Session& session, UserDatabase& db);
@@ -25,16 +26,18 @@ UserDatabase load_database() {
     std::ifstream in_file("users_db.txt");
     
     if (!in_file) {
-        std::cerr << "[Server] File users_db.txt non trovato. Verrà creato al primo salvataggio." << std::endl;
-        // Inseriamo un utente di default se il file non esiste
-        // "matteo" con password "1234" (l'hash SHA-256 di "1234" è la stringa sotto)
-        db["matteo"] = {"03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4", 0, 10};
+        std::cerr << "[Server] File users_db.txt non trovato. Generazione password sicure (PBKDF2) in corso..." << std::endl;
+        
+        // Creazione dinamica: ogni utente avrà un salt casuale unico
+        db["matteo"] = {hash_password_pbkdf2("1234"), 0, 10};
+        db["admin"]  = {hash_password_pbkdf2("0000"), 5, 5};
+        db["guest"]  = {hash_password_pbkdf2("password"), 2, 0};
+        
         return db;
     }
 
     std::string user, hash;
     uint32_t nc, nr;
-    // Legge riga per riga dal file di testo
     while (in_file >> user >> hash >> nc >> nr) {
         db[user] = {hash, nc, nr};
     }

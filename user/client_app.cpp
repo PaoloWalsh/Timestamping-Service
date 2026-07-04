@@ -103,6 +103,27 @@ static bool save_timestamp_token(const std::string& original_filepath, const std
     return true;
 }
 
+
+/**
+ * @brief Legge dal disco una ricevuta crittografica .tsr precedentemente salvata.
+ */
+static bool load_timestamp_token(const std::string& filepath, std::vector<uint8_t>& token_out) {
+    std::ifstream in_file(filepath, std::ios::binary);
+    if (!in_file) {
+        std::cerr << "❌ Errore: Impossibile trovare o leggere il file token: " << filepath << std::endl;
+        return false;
+    }
+
+    in_file.seekg(0, std::ios::end);
+    size_t size = in_file.tellg();
+    in_file.seekg(0, std::ios::beg);
+
+    token_out.resize(size);
+    in_file.read(reinterpret_cast<char*>(token_out.data()), size);
+    in_file.close();
+    
+    return true;
+}
 // ==========================================
 // 2. INTERFACCIA APPLICATIVA (Orchestratore)
 // ==========================================
@@ -176,6 +197,42 @@ void handle_balance(int sockfd, Session& session) {
     }
 }
 
+void handle_offline_verification() {
+    std::string filepath, tokenpath;
+    
+    std::cout << "\n--- VERIFICA OFFLINE ---" << std::endl;
+    std::cout << "Inserisci il percorso del file originale: ";
+    std::cin >> filepath;
+    std::cout << "Inserisci il percorso della ricevuta (.tsr): ";
+    std::cin >> tokenpath;
+
+    // 1. Calcolo hash del file originale
+    std::vector<uint8_t> file_hash;
+    try {
+        file_hash = calculate_file_sha256(filepath);
+    } catch (const std::exception& e) {
+        std::cerr << "❌ Errore lettura file originale: " << e.what() << std::endl;
+        return;
+    }
+
+    // 2. Lettura del token dal disco
+    std::vector<uint8_t> rx_payload;
+    if (!load_timestamp_token(tokenpath, rx_payload)) {
+        return;
+    }
+
+    // 3. Validazione crittografica (usando la stessa funzione di prima)
+    uint32_t verified_time = 0;
+    std::cout << "🔍 Verifica crittografica in corso..." << std::endl;
+    
+    if (verify_timestamp_payload(rx_payload, file_hash, verified_time)) {
+        std::cout << "✅ RICEVUTA VALIDA ED ESTREMAMENTE SICURA!" << std::endl;
+        std::cout << "📅 Data Unix Validata: " << verified_time << "\n" << std::endl;
+    } else {
+        std::cout << "❌ RICEVUTA COMPROMESSA O FILE MODIFICATO!\n" << std::endl;
+    }
+}
+
 void handle_disconnect(int sockfd, Session& session) {
     send_secure_message(sockfd, session, CMD_DISCONNECT, {});
     std::cout << "\n[Client] Disconnessione sicura in corso..." << std::endl;
@@ -194,10 +251,11 @@ void run_client_app(int sockfd, Session& session) {
         std::cout << "      TIME STAMPING SERVICE      " << std::endl;
         std::cout << "=================================" << std::endl;
         std::cout << " 1. Richiedi Timestamp di un file" << std::endl;
-        std::cout << " 2. Controlla Saldo disponibile" << std::endl;
-        std::cout << " 3. Esci" << std::endl;
+        std::cout << " 2. Verifica un Timestamp esistente (Offline)" << std::endl;
+        std::cout << " 3. Controlla Saldo disponibile" << std::endl;
+        std::cout << " 4. Esci" << std::endl;
         std::cout << "---------------------------------" << std::endl;
-        std::cout << "Seleziona un'opzione (1-3): ";
+        std::cout << "Seleziona un'opzione (1-4): ";
         
         std::string input;
         std::cin >> input;
@@ -205,8 +263,10 @@ void run_client_app(int sockfd, Session& session) {
         if (input == "1") {
             handle_timestamp(sockfd, session);
         } else if (input == "2") {
-            handle_balance(sockfd, session);
+            handle_offline_verification();
         } else if (input == "3") {
+            handle_balance(sockfd, session);
+        } else if (input == "4") {
             handle_disconnect(sockfd, session);
             running = false;
         } else {

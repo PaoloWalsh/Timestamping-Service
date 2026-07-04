@@ -322,24 +322,15 @@ bool perform_server_handshake(int client_sockfd,
     std::string password = auth_string.substr(colon_pos + 1);
     OPENSSL_cleanse(auth_string.data(), auth_string.size()); // Cancella la stringa combinata
 
-    // Calcolo dell'hash della password per il confronto sul Database (usando SHA-256)
-    std::vector<uint8_t> pass_bytes(password.begin(), password.end());
-    std::vector<uint8_t> pass_hash = calculate_sha256(pass_bytes);
-    
+    // Controllo sul Database utenti in memoria usando PBKDF2 (nuova logica sicura)
+    auto it = db.find(username);
+    bool auth_success = false;
+    if (it != db.end()) {
+        auth_success = verify_password_pbkdf2(password, it->second.pwd_hash);
+    }
+
     // Pulizia immediata della password in chiaro in RAM
     OPENSSL_cleanse(password.data(), password.size());
-    OPENSSL_cleanse(pass_bytes.data(), pass_bytes.size());
-
-    // Conversione dell'hash in stringa esadecimale per il match testuale nel DB
-    char hex_buf[65];
-    for (size_t i = 0; i < pass_hash.size(); ++i) {
-        sprintf(hex_buf + (i * 2), "%02x", pass_hash[i]);
-    }
-    std::string hashed_pass_str(hex_buf);
-
-    // Controllo sul Database utenti in memoria
-    auto it = db.find(username);
-    bool auth_success = (it != db.end() && it->second.pwd_hash == hashed_pass_str);
     // ==========================================
     // FASE 4b: Invio Esito Autenticazione (M4)
     // ==========================================

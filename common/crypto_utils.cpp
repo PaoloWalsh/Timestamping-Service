@@ -13,6 +13,11 @@
 #include <openssl/rand.h>
 #include <openssl/kdf.h>
 
+
+#include <openssl/crypto.h> // Per CRYPTO_memcmp
+#include <sstream>
+#include <iomanip>
+
 // ==========================================
 // UTILITY LOCALE (Non esposta nell'header)
 // ==========================================
@@ -502,4 +507,57 @@ std::vector<uint8_t> calculate_sha256(const std::vector<uint8_t>& data) {
     EVP_MD_CTX_free(ctx);
     hash.resize(hash_len);
     return hash;
+}
+
+// --- Helper interni per formattazione esadecimale ---
+static std::string to_hex(const std::vector<uint8_t>& data) {
+    std::stringstream ss;
+    for(auto b : data) ss << std::hex << std::setw(2) << std::setfill('0') << (int)b;
+    return ss.str();
+}
+
+static std::vector<uint8_t> from_hex(const std::string& hex) {
+    std::vector<uint8_t> bytes;
+    for (size_t i = 0; i < hex.length(); i += 2) {
+        std::string byteString = hex.substr(i, 2);
+        char byte = (char) strtol(byteString.c_str(), nullptr, 16);
+        bytes.push_back(byte);
+    }
+    return bytes;
+}
+
+// --- Implementazione PBKDF2 ---
+std::string hash_password_pbkdf2(const std::string& password) {
+    // 1. Genera un salt casuale di 16 byte
+    std::vector<uint8_t> salt(16);
+    RAND_bytes(salt.data(), salt.size());
+
+    // 2. Calcola l'hash PBKDF2 (SHA-256)
+    std::vector<uint8_t> hash(32);
+    PKCS5_PBKDF2_HMAC(password.c_str(), password.length(),
+                      salt.data(), salt.size(),
+                      100000, EVP_sha256(),
+                      hash.size(), hash.data());
+
+    // 3. Ritorna il formato "salt_esadecimale:hash_esadecimale"
+    return to_hex(salt) + ":" + to_hex(hash);
+}
+
+bool verify_password_pbkdf2(const std::string& password, const std::string& stored_str) {
+    // 1. Separa il salt dall'hash usando i due punti ':'
+    size_t colon_pos = stored_str.find(':');
+    if (colon_pos == std::string::npos) return false;
+
+    std::vector<uint8_t> salt = from_hex(stored_str.substr(0, colon_pos));
+    std::vector<uint8_t> expected_hash = from_hex(stored_str.substr(colon_pos + 1));
+
+    // 2. Ricalcola l'hash con la password fornita e il salt appena estratto
+    std::vector<uint8_t> computed_hash(32);
+    PKCS5_PBKDF2_HMAC(password.c_str(), password.length(),
+                      salt.data(), salt.size(),
+                      100000, EVP_sha256(),
+                      computed_hash.size(), computed_hash.data());
+
+    // 3. Confronto in "constant time" per prevenire timing attacks
+    return CRYPTO_memcmp(expected_hash.data(), computed_hash.data(), expected_hash.size()) == 0;
 }

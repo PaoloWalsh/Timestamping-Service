@@ -68,4 +68,10 @@ std::vector<uint8_t> calculate_file_sha256(const std::string& filepath);
 // Calcola l'hash SHA-256 di un vettore di byte in memoria
 std::vector<uint8_t> calculate_sha256(const std::vector<uint8_t>& data);
 
+// Genera un salt casuale e calcola l'hash PBKDF2. Ritorna la stringa "salt:hash"
+std::string hash_password_pbkdf2(const std::string& password);
+
+// Estrae il salt dalla stringa salvata e verifica la password
+bool verify_password_pbkdf2(const std::string& password, const std::string& stored_str);
+
 #endif // CRYPTO_UTILS_HPP
