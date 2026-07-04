@@ -9,7 +9,7 @@
 constexpr size_t GCM_IV_SIZE = 12;
 constexpr size_t GCM_TAG_SIZE = 16;
 constexpr size_t NONCE_SIZE = 16;       // Per N_c e N_s nell'handshake
-constexpr size_t ECDH_PUBKEY_SIZE = 32; // Dimensione standard per X25519
+constexpr size_t ECDH_PUBKEY_SIZE = 32; // Dimensione standard per P-256
 constexpr size_t HASH_SIZE = 32;        // Dimensione di SHA-256
 
 // ==========================================

@@ -8,7 +8,7 @@ Questo documento illustra come i requisiti di sicurezza formali richiesti dalle 
 
 | Requisito Specifico | Meccanismo Implementato | Giustificazione Architetturale |
 | :--- | :--- | :--- |
-| **Perfect Forward Secrecy (PFS)** | Scambio chiavi **ECDHE** (es. curva X25519) | La chiave a lungo termine del server (`privKc`) non viene mai usata per cifrare il traffico, ma solo per firmare parametri effimeri generati per la singola sessione. La compromissione futura di `privKc` non permetterà di decifrare le sessioni passate. |
+| **Perfect Forward Secrecy (PFS)** | Scambio chiavi **ECDHE** (es. curva P-256) | La chiave a lungo termine del server (`privKc`) non viene mai usata per cifrare il traffico, ma solo per firmare parametri effimeri generati per la singola sessione. La compromissione futura di `privKc` non permetterà di decifrare le sessioni passate. |
 | **Integrità** | **AES-256-GCM** (Cifrario AEAD) | L'algoritmo GCM calcola un *Authentication Tag* su ogni pacchetto. Qualsiasi alterazione del ciphertext in transito invalida matematicamente il tag, portando allo scarto immediato del messaggio. |
 | **Non-Malleabilità** | **AES-256-GCM** (Cifrario AEAD) | Proprietà intrinseca dei cifrari autenticati: è computazionalmente impossibile per un attaccante modificare il testo cifrato in modo tale da produrre un testo in chiaro alterato ma logicamente valido senza conoscere la chiave simmetrica. |
 | **No-Replay (Resistenza ai Replay Attack)** | **Sequence Numbers** (Contatori) integrati come AAD | Ogni messaggio include un contatore strettamente incrementale, inserito negli *Additional Authenticated Data* (AAD) di AES-GCM. Pacchetti ritrasmessi da un attaccante avranno un contatore obsoleto e verranno rifiutati. |

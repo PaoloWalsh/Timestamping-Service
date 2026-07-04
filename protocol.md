@@ -17,7 +17,7 @@ Il server riceve i dati, genera i propri parametri temporanei, calcola il segret
 * **Operazioni lato server:**
     * Genera un nonce casuale ($N_s$) e la sua chiave pubblica effimera ECDH ($Pub_{E,s}$).
     * Calcola il segreto condiviso utilizzando la chiave privata effimera del server e $Pub_{E,c}$.
-    * Crea una firma digitale con la sua chiave privata a lungo termine `privKc` sul transcript completo dell'handshake: $T = (PubKc \parallel N_s \parallel Pub_{E,c} \parallel N_c)$. (Utilizzando X25519 e ECDSA).
+    * Crea una firma digitale con la sua chiave privata a lungo termine `privKc` sul transcript completo dell'handshake: $T = (PubKc \parallel N_s \parallel Pub_{E,c} \parallel N_c)$. (Utilizzando P-256 e ECDSA).
 * **Messaggio 2 (M2):** Il server invia in chiaro il suo nonce casuale ($N_s$), la sua chiave pubblica effimera ECDH ($Pub_{E,s}$) e la **firma digitale**.
 
 ### Fase 3: Derivazione delle Chiavi (Operazione Locale)
