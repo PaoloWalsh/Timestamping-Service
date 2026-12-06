@@ -1,57 +1,82 @@
 # ==========================================
-# Makefile per Timestamping Service (C++)
+# Makefile for Timestamping Service (TSS)
 # ==========================================
 
-# Compilatore e flag
-CXX = g++
-CXXFLAGS = -Wall -Wextra -std=c++17 -I./common -g
-LDFLAGS = -lssl -lcrypto
+CXX            := g++
+OPENSSL_CFLAGS := $(shell pkg-config --cflags openssl 2>/dev/null)
+OPENSSL_LIBS   := $(shell pkg-config --libs openssl 2>/dev/null || echo "-lssl -lcrypto")
 
-# Directory
-CLIENT_DIR = user
-SERVER_DIR = TSS
-COMMON_DIR = common
+# macOS SDK C++ header fallback (fixes systems with stale CommandLineTools headers)
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+    MACOS_SDK := $(shell xcrun --show-sdk-path 2>/dev/null)
+    ifneq ($(MACOS_SDK),)
+        PLATFORM_CXXFLAGS := -isystem $(MACOS_SDK)/usr/include/c++/v1
+    endif
+endif
 
-# File sorgenti (AGGIUNTO network_utils.cpp)
-COMMON_SRCS = $(COMMON_DIR)/secure_channel.cpp $(COMMON_DIR)/crypto_utils.cpp $(COMMON_DIR)/network_utils.cpp
-CLIENT_SRCS = $(CLIENT_DIR)/main_client.cpp $(CLIENT_DIR)/client_app.cpp
-SERVER_SRCS = $(SERVER_DIR)/main_server.cpp $(SERVER_DIR)/server_app.cpp
+CXXFLAGS       := -Wall -Wextra -std=c++17 -Iinclude $(PLATFORM_CXXFLAGS) $(OPENSSL_CFLAGS) -g -MMD -MP
+LDFLAGS        := $(OPENSSL_LIBS)
 
-# File oggetto (sostituisce .cpp con .o)
-COMMON_OBJS = $(COMMON_SRCS:.cpp=.o)
-CLIENT_OBJS = $(CLIENT_SRCS:.cpp=.o)
-SERVER_OBJS = $(SERVER_SRCS:.cpp=.o)
+# Directories
+SRC_DIR        := src
+BUILD_DIR      := build
+OBJ_DIR        := $(BUILD_DIR)/obj
 
-# Eseguibili finali
-CLIENT_EXEC = user/client
-SERVER_EXEC = TSS/server
+# Source files
+COMMON_SRCS    := $(SRC_DIR)/common/crypto_utils.cpp \
+                  $(SRC_DIR)/common/network_utils.cpp \
+                  $(SRC_DIR)/common/secure_channel.cpp
+CLIENT_SRCS    := $(SRC_DIR)/client/main.cpp \
+                  $(SRC_DIR)/client/client_app.cpp
+SERVER_SRCS    := $(SRC_DIR)/server/main.cpp \
+                  $(SRC_DIR)/server/server_app.cpp
+
+# Object and dependency files
+COMMON_OBJS    := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(COMMON_SRCS))
+CLIENT_OBJS    := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(CLIENT_SRCS))
+SERVER_OBJS    := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SERVER_SRCS))
+DEPS           := $(COMMON_OBJS:.o=.d) $(CLIENT_OBJS:.o=.d) $(SERVER_OBJS:.o=.d)
+
+# Executables
+CLIENT_EXEC    := $(BUILD_DIR)/tss_client
+SERVER_EXEC    := $(BUILD_DIR)/tss_server
 
 # ==========================================
-# Regole di compilazione
+# Targets
 # ==========================================
 
-# Regola di default: compila sia client che server
+.PHONY: all debug clean keys run-server run-client
+
 all: $(CLIENT_EXEC) $(SERVER_EXEC)
 
-# Compilazione del Client
 $(CLIENT_EXEC): $(CLIENT_OBJS) $(COMMON_OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $(CLIENT_OBJS) $(COMMON_OBJS) $(LDFLAGS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
 
-# Compilazione del Server
 $(SERVER_EXEC): $(SERVER_OBJS) $(COMMON_OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $(SERVER_OBJS) $(COMMON_OBJS) $(LDFLAGS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
 
-# Regola generica per compilare i file .cpp in file .o
-%.o: %.cpp
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp
+	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# Pulizia dei file generati
-clean:
-	rm -f $(COMMON_OBJS) $(CLIENT_OBJS) $(SERVER_OBJS) $(CLIENT_EXEC) $(SERVER_EXEC)
-
-# Phony targets
-.PHONY: all clean
-
-# Target speciale per l'analisi del traffico
+# Build with verbose packet/traffic debug output
 debug: CXXFLAGS += -DDEBUG
 debug: clean all
+
+# Regenerate EC P-256 server key pairs
+keys:
+	./scripts/generate_keys.sh
+
+run-server: $(SERVER_EXEC)
+	./$(SERVER_EXEC)
+
+run-client: $(CLIENT_EXEC)
+	./$(CLIENT_EXEC)
+
+clean:
+	rm -rf $(BUILD_DIR)
+
+-include $(DEPS)

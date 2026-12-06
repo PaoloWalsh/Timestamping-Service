@@ -26,9 +26,6 @@ bool send_packet(int sockfd, const std::vector<uint8_t>& payload, bool is_aead =
 // Riceve un pacchetto completo. Legge prima i 4 byte della lunghezza, alloca il vector, e poi legge il payload.
 bool receive_packet(int sockfd, std::vector<uint8_t>& payload_out, bool is_aead = true);
 
-#endif // NETWORK_UTILS_HPP
-
-
 // ==========================================
 // FUNZIONI PER LA STAMPA
 // ==========================================
@@ -37,3 +34,5 @@ bool receive_packet(int sockfd, std::vector<uint8_t>& payload_out, bool is_aead 
 void print_aead_traffic(const std::string& direction, const std::vector<uint8_t>& packet);
 void print_raw_traffic(const std::string& step_name, const std::vector<uint8_t>& packet);
 #endif
+
+#endif // NETWORK_UTILS_HPP

@@ -1,2 +1,14 @@
+# Build artifacts
+build/
 *.o
+*.d
+
+# Generated timestamp receipts
 *.tsr
+
+# OS / Editor files
+.DS_Store
+*.swp
+*~
+.vscode/
+.idea/

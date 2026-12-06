@@ -6,17 +6,16 @@
 #include <unistd.h>
 #include <openssl/evp.h>
 
-#include "secure_channel.hpp"
-#include "crypto_utils.hpp"
-
-// Dichiarazione della funzione principale della CLI (definita in client_app.cpp)
-void run_client_app(int sockfd, Session& session);
+#include "client/client_app.hpp"
+#include "common/config.hpp"
+#include "common/secure_channel.hpp"
+#include "common/crypto_utils.hpp"
 
 int main(int argc, char* argv[]) {
     // 1. CONFIGURAZIONE CON VALORI DI DEFAULT
     // Se l'utente non passa argomenti, il programma usa questi parametri standard
-    std::string server_ip = "127.0.0.1";
-    int server_port = 8080;
+    std::string server_ip = tss::DEFAULT_SERVER_HOST;
+    int server_port = tss::DEFAULT_SERVER_PORT;
     
     // Gestione dinamica degli argomenti da riga di comando
     if (argc > 1) {

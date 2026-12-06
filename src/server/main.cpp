@@ -1,3 +1,4 @@
+#include <fstream>
 #include <iostream>
 #include <vector>
 #include <unordered_map>
@@ -9,24 +10,22 @@
 #include <cstring>
 #include <openssl/evp.h>
 
-#include "secure_channel.hpp"
-#include "protocol_types.hpp"
-#include "crypto_utils.hpp"
-
-// Prototipo dell'orchestratore applicativo (definito in server_app.cpp)
-bool process_client_message(int client_sock, Session& session, UserDatabase& db);
+#include "server/server_app.hpp"
+#include "common/config.hpp"
+#include "common/secure_channel.hpp"
+#include "common/protocol_types.hpp"
+#include "common/crypto_utils.hpp"
 
 // ==========================================
 // 1. GESTIONE DATABASE
 // ==========================================
-#include <fstream>
 
 UserDatabase load_database() {
     UserDatabase db;
-    std::ifstream in_file("users_db.txt");
+    std::ifstream in_file(tss::USERS_DB_PATH);
     
     if (!in_file) {
-        std::cerr << "[Server] File users_db.txt non trovato. Generazione password sicure (PBKDF2) in corso..." << std::endl;
+        std::cerr << "[Server] File " << tss::USERS_DB_PATH << " non trovato. Generazione password sicure (PBKDF2) in corso..." << std::endl;
         
         // Creazione dinamica: ogni utente avrà un salt casuale unico
         db["matteo"] = {hash_password_pbkdf2("1234"), 0, 10};
@@ -122,7 +121,7 @@ void disconnect_client(int client_sock, std::map<int, Session>& active_sessions,
 // ==========================================
 
 int main(int argc, char* argv[]) {
-    int port = 8080;
+    int port = tss::DEFAULT_SERVER_PORT;
     if (argc > 1) port = std::stoi(argv[1]);
 
     UserDatabase db = load_database();

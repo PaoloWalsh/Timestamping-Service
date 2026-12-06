@@ -6,9 +6,11 @@
 #include <ctime>
 #include <arpa/inet.h>
 
-#include "secure_channel.hpp"
-#include "crypto_utils.hpp"
-#include "protocol_types.hpp"
+#include "server/server_app.hpp"
+#include "common/config.hpp"
+#include "common/secure_channel.hpp"
+#include "common/crypto_utils.hpp"
+#include "common/protocol_types.hpp"
 
 // ==========================================
 // FUNZIONI DI SUPPORTO (Database I/O)
@@ -19,9 +21,9 @@
  * Formato riga: username hash_password nc nr
  */
 static void save_database_to_disk(const UserDatabase& db) {
-    std::ofstream out_file("users_db.txt", std::ios::trunc);
+    std::ofstream out_file(tss::USERS_DB_PATH, std::ios::trunc);
     if (!out_file) {
-        std::cerr << "[Server] ALLARME: Impossibile sovrascrivere users_db.txt. I dati non sono salvati!" << std::endl;
+        std::cerr << "[Server] ALLARME: Impossibile sovrascrivere " << tss::USERS_DB_PATH << ". I dati non sono salvati!" << std::endl;
         return;
     }
 
@@ -95,7 +97,7 @@ static void handle_client_timestamp(int client_sock, Session& session, UserDatab
     transcript.insert(transcript.end(), time_bytes, time_bytes + sizeof(uint32_t)); // 4 byte tempo
 
     // 4. Firma Asimmetrica del Transcript
-    EVP_PKEY* ts_privkey = load_key_from_pem("server_privKts.pem", false);
+    EVP_PKEY* ts_privkey = load_key_from_pem(tss::SERVER_PRIV_KTS_PATH, false);
     if (!ts_privkey) {
         std::cerr << "[Server] Errore critico: impossibile caricare la chiave di firma TSA." << std::endl;
         send_secure_message(client_sock, session, CMD_ERROR, {});

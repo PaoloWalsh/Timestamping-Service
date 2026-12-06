@@ -6,9 +6,11 @@
 #include <arpa/inet.h>
 #include <cstring>
 
-#include "secure_channel.hpp"
-#include "crypto_utils.hpp"
-#include "protocol_types.hpp"
+#include "client/client_app.hpp"
+#include "common/config.hpp"
+#include "common/secure_channel.hpp"
+#include "common/crypto_utils.hpp"
+#include "common/protocol_types.hpp"
 
 // ==========================================
 // 1. SOTTO-MODULI SPECIALIZZATI (Privati/Invisibili al main)
@@ -68,9 +70,9 @@ static bool verify_timestamp_payload(const std::vector<uint8_t>& rx_payload, con
     ts_transcript.insert(ts_transcript.end(), time_bytes, time_bytes + TIME_SIZE);
 
     // Caricamento chiave pubblica e verifica asimmetrica
-    EVP_PKEY* ts_pubkey = load_key_from_pem("server_pubKts.pem", true);
+    EVP_PKEY* ts_pubkey = load_key_from_pem(tss::SERVER_PUB_KTS_PATH, true);
     if (!ts_pubkey) {
-        std::cerr << "[Client] Impossibile caricare la chiave 'server_pubKts.pem'." << std::endl;
+        std::cerr << "[Client] Impossibile caricare la chiave '" << tss::SERVER_PUB_KTS_PATH << "'." << std::endl;
         return false;
     }
 
@@ -156,7 +158,7 @@ void handle_timestamp(int sockfd, Session& session) {
 
     // Fase 4: Archiviazione Locale della Ricevuta (.tsr)
     if (save_timestamp_token(filepath, rx_payload)) {
-        std::cout << "✅ TIMESTAMPE VERIFICATO CON SUCCESSO!" << std::endl;
+        std::cout << "✅ TIMESTAMP VERIFICATO CON SUCCESSO!" << std::endl;
         std::cout << "📅 Data Unix Validata: " << verified_time << "\n" << std::endl;
     }
 }

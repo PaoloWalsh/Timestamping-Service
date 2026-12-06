@@ -1,5 +1,5 @@
-#include "crypto_utils.hpp"
-#include "protocol_types.hpp"
+#include "common/crypto_utils.hpp"
+#include "common/protocol_types.hpp"
 
 #include <iostream>
 #include <stdexcept>
@@ -351,7 +351,7 @@ bool aes_gcm_encrypt(const std::vector<uint8_t>& plaintext,
     }
 
     // 6. Finalizza la cifratura
-    if (EVP_EncryptFinal_ex(ctx, ciphertext_out.data() + len, &len) != 1) {
+    if (EVP_EncryptFinal_ex(ctx, ciphertext_out.data() + ciphertext_len, &len) != 1) {
         EVP_CIPHER_CTX_free(ctx);
         return false;
     }
@@ -425,7 +425,7 @@ bool aes_gcm_decrypt(const std::vector<uint8_t>& ciphertext,
     // 7. Autenticazione e Verifica Finale
     // Se la chiave è sbagliata, l'IV è ripetuto, il ciphertext è stato modificato, 
     // o l'AAD non combacia, DecryptFinal_ex ritornerà <= 0.
-    int ret = EVP_DecryptFinal_ex(ctx, plaintext_out.data() + len, &len);
+    int ret = EVP_DecryptFinal_ex(ctx, plaintext_out.data() + plaintext_len, &len);
     
     EVP_CIPHER_CTX_free(ctx);
 

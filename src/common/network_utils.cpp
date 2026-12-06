@@ -1,8 +1,13 @@
-#include "network_utils.hpp"
+#include "common/network_utils.hpp"
 #include <sys/socket.h>
 #include <arpa/inet.h> // Per htonl e ntohl
+#include <cstdio>
 #include <iostream>
 #include <iomanip>
+
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0
+#endif
 
 
 
@@ -87,6 +92,8 @@ bool send_packet(int sockfd, const std::vector<uint8_t>& payload, bool is_aead) 
         } else {
             print_raw_traffic("OUTGOING RAW HANDSHAKE", payload);
         }
+    #else
+        (void)is_aead;
     #endif
 
     // 2. Invia l'header (i 4 byte della lunghezza)
@@ -137,6 +144,8 @@ bool receive_packet(int sockfd, std::vector<uint8_t>& payload_out, bool is_aead)
         } else {
             print_raw_traffic("INCOMING RAW HANDSHAKE", payload_out);
         }
+    #else
+        (void)is_aead;
     #endif
 
     return true;

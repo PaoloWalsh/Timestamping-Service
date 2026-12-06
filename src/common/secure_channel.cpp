@@ -1,7 +1,8 @@
-#include "secure_channel.hpp"
-#include "crypto_utils.hpp"
-#include "network_utils.hpp"
-#include "protocol_types.hpp"
+#include "common/secure_channel.hpp"
+#include "common/config.hpp"
+#include "common/crypto_utils.hpp"
+#include "common/network_utils.hpp"
+#include "common/protocol_types.hpp"
 
 #include <iostream>
 #include <cstring>
@@ -81,7 +82,7 @@ bool perform_client_handshake(int sockfd,
     transcript.insert(transcript.end(), pub_Es_bytes.begin(), pub_Es_bytes.end());
 
     // 4. Carica la chiave a lungo termine del Server (Pinning) e verifica
-    EVP_PKEY* server_long_term_pub = load_key_from_pem("server_pubKc.pem", true);
+    EVP_PKEY* server_long_term_pub = load_key_from_pem(tss::SERVER_PUB_KC_PATH, true);
     if (!server_long_term_pub) {
         EVP_PKEY_free(my_ephemeral);
         return false;
@@ -239,7 +240,7 @@ bool perform_server_handshake(int client_sockfd,
     transcript.insert(transcript.end(), pub_Es_bytes.begin(), pub_Es_bytes.end());
 
     // Carica la chiave privata a lungo termine del Server per firmare
-    EVP_PKEY* server_private_key = load_key_from_pem("server_privKc.pem", false);
+    EVP_PKEY* server_private_key = load_key_from_pem(tss::SERVER_PRIV_KC_PATH, false);
     if (!server_private_key) {
         EVP_PKEY_free(my_ephemeral);
         OPENSSL_cleanse(shared_secret.data(), shared_secret.size());
